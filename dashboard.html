@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>赛事传播数据仪表盘</title>
+    <!-- ECharts CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts-wordcloud@2.1.0/dist/echarts-wordcloud.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+            background: #f0f2f5;
+            color: #333;
+            padding: 16px;
+        }
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 420px 360px 360px;
+            grid-template-areas:
+                "donut metrics"
+                "donut bar"
+                "line wordcloud";
+            gap: 16px;
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+        .card {
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+            padding: 12px 16px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .card-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #444;
+            margin-bottom: 6px;
+            padding-left: 4px;
+        }
+        .chart {
+            flex: 1;
+            width: 100%;
+        }
+        #donut-card  { grid-area: donut; }
+        #metrics-card { grid-area: metrics; }
+        #bar-card    { grid-area: bar; }
+        #line-card   { grid-area: line; }
+        #wc-card     { grid-area: wordcloud; }
+
+        @media (max-width: 1100px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+                grid-template-rows: 480px 360px 360px 360px 360px;
+                grid-template-areas:
+                    "donut"
+                    "metrics"
+                    "bar"
+                    "line"
+                    "wordcloud";
+            }
+        }
+
+        header {
+            max-width: 1800px;
+            margin: 0 auto 12px;
+            padding: 4px 4px;
+        }
+        header h1 {
+            font-size: 20px;
+            color: #2c3e50;
+        }
+        header .subtitle {
+            font-size: 12px;
+            color: #888;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>赛事传播数据可视化仪表盘</h1>
+        <div class="subtitle">基于关注点、指标、平台播放量、平台出现次数等多维度数据 · 可交互</div>
+    </header>
+
+    <div class="dashboard">
+        <div class="card" id="donut-card">
+            <div class="card-title">关注点</div>
+            <div class="chart" id="donutChart"></div>
+        </div>
+
+        <div class="card" id="metrics-card">
+            <div class="card-title">指标</div>
+            <div class="chart" id="metricsChart"></div>
+        </div>
+
+        <div class="card" id="bar-card">
+            <div class="card-title">平台播放量</div>
+            <div class="chart" id="barChart"></div>
+        </div>
+
+        <div class="card" id="line-card">
+            <div class="card-title">平台出现次数</div>
+            <div class="chart" id="lineChart"></div>
+        </div>
+
+        <div class="card" id="wc-card">
+            <div class="card-title">关注点和指标</div>
+            <div class="chart" id="wordCloudChart"></div>
+        </div>
+    </div>
+
+    <script>
+        /* ========== 1. 关注点 - 环形图 ========== */
+        const donutData = [
+            { name: '截止10月20日', value: 48 },
+            { name: '平台统计', value: 35 },
+            { name: '半月谈发起', value: 6 },
+            { name: '央媒参与', value: 5 },
+            { name: '两个月累计', value: 3 },
+            { name: '243.3万人次', value: 3 },
+            { name: '2.7亿人次', value: 2 },
+            { name: '体育社区', value: 2 },
+            { name: '体育社区热度', value: 2 },
+            { name: '全网曝光', value: 2 },
+            { name: '公众号', value: 2 },
+            { name: '决赛纪录', value: 2 },
+            { name: '创前四轮纪录', value: 2 },
+            { name: '初始阶段单日信息量', value: 2 },
+            { name: '初期互动', value: 2 },
+            { name: '前三轮累计', value: 2 },
+            { name: '单日', value: 2 },
+            { name: '单话题过亿', value: 2 },
+            { name: '合评论点赞', value: 2 },
+            { name: '周末两天', value: 2 },
+            { name: '增长41倍', value: 2 },
+            { name: '年度报告', value: 2 },
+            { name: '快手平台', value: 2 },
+            { name: '总决赛点球获胜', value: 2 },
+            { name: '旅游出行餐饮住宿体育', value: 2 },
+            { name: '无锡最高', value: 2 },
+            { name: '最高排名第2', value: 2 },
+            { name: '活动总带动', value: 2 },
+            { name: '环比激增16倍(百分比数值)', value: 2 },
+            { name: '球迷自发分享', value: 2 },
+            { name: '知识平台', value: 2 },
+            { name: '突破3000亿次', value: 2 },
+            { name: '累计280亿次', value: 2 },
+            { name: '累计即将破400亿', value: 2 },
+            { name: '绝对主力', value: 2 },
+            { name: '装备消费', value: 2 },
+            { name: '话题讨论', value: 2 },
+            { name: '资讯平台', value: 2 },
+            { name: '赛事经济', value: 2 },
+            { name: '超过中甲中超', value: 2 },
+            { name: '转折点峰值', value: 2 }
+        ];
+
+        const donutChart = echarts.init(document.getElementById('donutChart'));
+        donutChart.setOption({
+            tooltip: { trigger: 'item', formatter: '{b}<br/>占比: {d}%' },
+            legend: {
+                type: 'scroll',
+                orient: 'vertical',
+                right: 10,
+                top: 20,
+                bottom: 20,
+                itemWidth: 10,
+                itemHeight: 10,
+                textStyle: { fontSize: 11 }
+            },
+            series: [{
+                name: '关注点',
+                type: 'pie',
+                radius: ['45%', '70%'],
+                center: ['28%', '50%'],
+                avoidLabelOverlap: true,
+                label: { show: false },
+                labelLine: { show: false },
+                data: donutData,
+                emphasis: {
+                    label: { show: true, fontSize: 14, fontWeight: 'bold' },
+                    itemStyle: { shadowBlur: 10, shadowOffsetX: 0, shadowColor: 'rgba(0, 0, 0, 0.3)' }
+                }
+            }]
+        });
+
+        /* ========== 2. 指标 - 散点(气泡)图 ========== */
+        const metricsCategories = ['互动量', '五大场景营收', '信息量', '全年回帖数', '全年播放量', '全年文章数', '全年浏览量', '全年笔记数', '全年阅读量', '全网曝光量'];
+        const metricsValues = [50000, 3000000, 80000, 100000, 150000, 60000, 200000, 70000, 250000, 400000];
+
+        const metricsChart = echarts.init(document.getElementById('metricsChart'));
+        metricsChart.setOption({
+            tooltip: {
+                trigger: 'item',
+                formatter: (p) => `${p.name}<br/>最高数值: ${p.value[1].toLocaleString()} 万`
+            },
+            legend: { data: ['最高数值(万)'], right: 10, top: 6 },
+            grid: { left: 70, right: 30, top: 40, bottom: 60 },
+            xAxis: {
+                type: 'category',
+                data: metricsCategories,
+                name: '指标',
+                nameLocation: 'middle',
+                nameGap: 35,
+                axisLabel: { fontSize: 11 }
+            },
+            yAxis: {
+                type: 'value',
+                name: '最高数值\n(万)',
+                min: -10000000,
+                max: 50000000,
+                interval: 10000000,
+                axisLabel: {
+                    formatter: (v) => v.toLocaleString()
+                }
+            },
+            dataZoom: [{ type: 'inside' }, { type: 'slider', bottom: 10, height: 14 }],
+            series: [{
+                name: '最高数值(万)',
+                type: 'scatter',
+                symbolSize: 22,
+                itemStyle: {
+                    color: 'rgba(232, 116, 116, 0.75)',
+                    borderColor: '#c44',
+                    borderWidth: 1
+                },
+                data: metricsCategories.map((c, i) => [c, metricsValues[i]])
+            }]
+        });
+
+        /* ========== 3. 平台播放量 - 柱状图 ========== */
+        const barCategories = ['今日头条', '微博', '快手', '抖音', '江苏广电', '知乎', '经济', '虎扑'];
+        const barValues = [10, 1, 7, 98, 20, 17, 5, 20];
+
+        const barChart = echarts.init(document.getElementById('barChart'));
+        barChart.setOption({
+            tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+            grid: { left: 60, right: 30, top: 20, bottom: 60 },
+            xAxis: {
+                type: 'category',
+                data: barCategories,
+                name: '平台',
+                nameLocation: 'middle',
+                nameGap: 30
+            },
+            yAxis: {
+                type: 'value',
+                name: '排名',
+                max: 120,
+                interval: 20
+            },
+            series: [{
+                name: '排名',
+                type: 'bar',
+                barWidth: '45%',
+                itemStyle: {
+                    color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                        { offset: 0, color: '#5b8ff9' },
+                        { offset: 1, color: '#a0c4ff' }
+                    ])
+                },
+                data: barValues,
+                label: {
+                    show: true,
+                    position: 'top',
+                    fontSize: 11,
+                    color: '#555'
+                }
+            }]
+        });
+
+        /* ========== 4. 平台出现次数 - 折线图 ========== */
+        const linePlatforms = ['今日头条', '全网', '同程', '地域', '小红书', '微信', '微博', '快手', '抖音', '携程', '江苏广电', '现场', '用户画像', '百度', '知乎', '经济', '美团', '虎扑', '银联'];
+        const lineOccur = [0, 0, 0, 4, 1, 0, 33, 1, 48, 0, 0, 12, 1, 0, 7, 0, 3, 0, 0];
+        const lineRank  = [10, 19, 15, 5, 8, 9, 0, 6, 1, 12, 17, 5, 18, 11, 13, 4, 11, 14, 16];
+
+        const lineChart = echarts.init(document.getElementById('lineChart'));
+        lineChart.setOption({
+            tooltip: { trigger: 'axis' },
+            legend: { data: ['出现次数', '排名'], right: 10, top: 6 },
+            grid: { left: 60, right: 30, top: 40, bottom: 60 },
+            xAxis: {
+                type: 'category',
+                data: linePlatforms,
+                name: '平台',
+                nameLocation: 'middle',
+                nameGap: 30,
+                axisLabel: { fontSize: 11, rotate: 0 }
+            },
+            yAxis: {
+                type: 'value',
+                name: '出现次数 / 排名',
+                max: 60,
+                interval: 10
+            },
+            series: [
+                {
+                    name: '出现次数',
+                    type: 'line',
+                    data: lineOccur,
+                    smooth: false,
+                    symbol: 'circle',
+                    symbolSize: 6,
+                    itemStyle: { color: '#7a5cff' },
+                    lineStyle: { color: '#7a5cff', width: 2 }
+                },
+                {
+                    name: '排名',
+                    type: 'line',
+                    data: lineRank,
+                    smooth: false,
+                    symbol: 'circle',
+                    symbolSize: 6,
+                    itemStyle: { color: '#f1c40f' },
+                    lineStyle: { color: '#f1c40f', width: 2 }
+                }
+            ]
+        });
+
+        /* ========== 5. 关注点和指标 - 词云 ========== */
+        const wordCloudWords = [
+            '首个破亿爆款', '赛事期间', '新华社玩梗', '旅游出行餐饮住宿体育', '超过中甲中超',
+            '累计即将破400亿', '赛事期间', '截止10月20日', '年度第十', '徐州队超5亿次', '至半决赛', '转折点峰值',
+            '评选活动', '宿迁队8.1亿次', '地域热度', '头部博主叨叨傅', '比赛日峰值', '进入热搜前十',
+            '环比激增16倍', '地域IP话题', '前三轮累计', '单话题2.6亿次', '恐龙蛋话题带动', '旅游结合',
+            '出圈标志', '创前四轮纪录', '央媒参与', '赛后回顾',
+            '首周峰值', '截止10月20日', '半月谈发起', '出圈话题曝光', '决赛热度', '取国足话题', '突破3000亿次', '知识平台',
+            '泰州4:3南通', '周末两天', '决赛纪录', '主话题曝光',
+            '后续8.2亿', '全国第二', '6月14日-15日', '体育社区热度', '增长41倍',
+            '活动期内', '单话题过亿', '中游场次', '243.3万人次', '两个月累计', '单日', '官媒总结', '罗永浩',
+            '活动总带动', '体育社区', '1元带动7.3元', '同比', '常州', '淮安', '资讯平台',
+            '深度分析单场突破2万', '84场比赛日2.86万人', '6场均超70%', '初期', '周末爆火', '短视频平台',
+            '集锦类', '抖音热榜', '叨叨傅', '243.3万人次', '2.7亿人次', '"楚汉之争"话题', '夜经济', '无锡', '装备消费',
+            '资讯平台', '快手平台', '初期累计', '2025年度第十', '余热', '出圈话题', '常州', '无锡最高',
+            '单日25个', '公众号', '5月25日高峰期', '全省前三合评论点赞', '累计120亿次',
+            '跨城观赛', '核心人群', '夜经济', '南京', '"出口醋加征100%"梗', '单场直播', '平台统计', '装备消费',
+            '赛事经济', '持续增长', '央视新闻', '初期互动', '全网曝光', '初期2.6亿', '娱乐化传播', '苏州', '赛季总场',
+            '突破8.2亿次', '单队话题', '初始阶段单日信息量', '年度均值', '绝对主力', '首次热搜',
+            '赛事期间', '截止10月20日', '女性用户', '南京发布公众号', '总决赛点球获胜', '赞助商效应',
+            '年轻人涌入官方赛程发布', '揭幕战首日赛事带动',
+            '首轮地域话题', '赛事期间', '最高排名第2', '截止10月20日', '第四周末对比',
+            '走向全国', '观赛场所', '球迷自发分享', '话题讨论', '非遗传承等'
+        ].map((w) => ({ name: w, value: 10 + Math.floor(Math.random() * 60) }));
+
+        const wordCloudChart = echarts.init(document.getElementById('wordCloudChart'));
+        wordCloudChart.setOption({
+            tooltip: { show: true, formatter: (p) => p.name },
+            series: [{
+                type: 'wordCloud',
+                shape: 'rectangle',
+                left: 'center',
+                top: 'center',
+                width: '95%',
+                height: '95%',
+                sizeRange: [10, 22],
+                rotationRange: [0, 0],
+                gridSize: 4,
+                drawOutOfBound: false,
+                textStyle: {
+                    fontFamily: 'PingFang SC, Microsoft YaHei, sans-serif',
+                    fontWeight: 'normal',
+                    color: () => {
+                        const palette = ['#333', '#555', '#444', '#2c3e50', '#34495e', '#555'];
+                        return palette[Math.floor(Math.random() * palette.length)];
+                    }
+                },
+                emphasis: {
+                    textStyle: { color: '#e74c3c', fontWeight: 'bold' }
+                },
+                data: wordCloudWords
+            }]
+        });
+
+        /* ========== 响应式 ========== */
+        window.addEventListener('resize', () => {
+            donutChart.resize();
+            metricsChart.resize();
+            barChart.resize();
+            lineChart.resize();
+            wordCloudChart.resize();
+        });
+    </script>
+</body>
+</html>
